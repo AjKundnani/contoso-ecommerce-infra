@@ -54,7 +54,25 @@ resource nicOrderProcessor 'Microsoft.Network/networkInterfaces@2023-09-01' = {
   }
 }
 
-resource vmOrderProcessor 'Microsoft.Compute/virtualMachines@2024-03-01' = {
+resource nicOrderProcessor02 'Microsoft.Network/networkInterfaces@2023-09-01' = {
+  name: 'nic-vm-order-processor-02'
+  location: location
+  properties: {
+    ipConfigurations: [
+      {
+        name: 'ipconfig1'
+        properties: {
+          subnet: {
+            id: snetApp.id
+          }
+          privateIPAllocationMethod: 'Dynamic'
+        }
+      }
+    ]
+  }
+}
+
+resource vmOrderProcessor01 'Microsoft.Compute/virtualMachines@2024-03-01' = {
   name: 'vm-order-processor-01'
   location: location
   properties: {
@@ -128,6 +146,80 @@ resource vmOrderProcessor 'Microsoft.Compute/virtualMachines@2024-03-01' = {
   }
 }
 
+resource vmOrderProcessor02 'Microsoft.Compute/virtualMachines@2024-03-01' = {
+  name: 'vm-order-processor-02'
+  location: location
+  properties: {
+    hardwareProfile: {
+      vmSize: 'Standard_E8s_v5'
+    }
+    storageProfile: {
+      imageReference: {
+        publisher: 'MicrosoftWindowsServer'
+        offer: 'WindowsServer'
+        sku: '2022-datacenter-azure-edition'
+        version: 'latest'
+      }
+      osDisk: {
+        name: 'osdisk-vm-order-processor-02'
+        createOption: 'FromImage'
+        managedDisk: {
+          storageAccountType: 'Premium_LRS'
+        }
+      }
+      dataDisks: [
+        {
+          lun: 0
+          name: 'datadisk-orders-02'
+          createOption: 'Empty'
+          diskSizeGB: 512
+          managedDisk: {
+            storageAccountType: 'Premium_LRS'
+          }
+        }
+        {
+          lun: 1
+          name: 'datadisk-orders-logs-02'
+          createOption: 'Empty'
+          diskSizeGB: 256
+          managedDisk: {
+            storageAccountType: 'StandardSSD_LRS'
+          }
+        }
+      ]
+    }
+    osProfile: {
+      computerName: 'orderproc02'
+      adminUsername: 'contosoAdmin'
+      adminPassword: adminPassword
+      windowsConfiguration: {
+        enableAutomaticUpdates: true
+        patchSettings: {
+          patchMode: 'AutomaticByPlatform'
+        }
+      }
+    }
+    networkProfile: {
+      networkInterfaces: [
+        {
+          id: nicOrderProcessor02.id
+        }
+      ]
+    }
+    diagnosticsProfile: {
+      bootDiagnostics: {
+        enabled: true
+      }
+    }
+  }
+  tags: {
+    environment: environment
+    application: 'order-processing'
+    team: 'backend-services'
+    costCenter: 'CC-4521'
+  }
+}
+
 // ─── CHANGE 2: Scaling out web tier VMSS ─────────────────────────────────────
 
 resource vmssWebTier 'Microsoft.Compute/virtualMachineScaleSets@2024-03-01' = {
@@ -136,7 +228,7 @@ resource vmssWebTier 'Microsoft.Compute/virtualMachineScaleSets@2024-03-01' = {
   sku: {
     name: 'Standard_D4s_v5'
     tier: 'Standard'
-    capacity: 6
+    capacity: 3
   }
   properties: {
     overprovision: true
