@@ -223,6 +223,8 @@ resource vmOrderProcessor02 'Microsoft.Compute/virtualMachines@2024-03-01' = {
 // ─── CHANGE 2: Scaling out web tier VMSS ─────────────────────────────────────
 
 resource vmssWebTier 'Microsoft.Compute/virtualMachineScaleSets@2024-03-01' = {
+  zones: ['1', '2', '3']
+
   name: 'vmss-contoso-web-prod'
   location: location
   sku: {
